@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Крестики-нолики</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --bg1: #1e1e2f;
+    --bg2: #2d2d44;
+    --panel: #25253a;
+    --panel2: #3a3a55;
+    --border: #3a3a55;
+    --text: #f0f0f0;
+    --muted: #9a9ab8;
+    --accent: #5b8def;
+    --accent-hover: #4a7be0;
+    --x-color: #6ec6ff;
+    --o-color: #ff8a80;
+    --win-bg: #4a6b3a;
+    --cell-bg: #25253a;
+    --cell-hover: #33334f;
+    --toast-win-bg: #2f6b3a;
+    --toast-lose-bg: #7a2f2f;
+    --toast-draw-bg: #4a4a6a;
+    --overlay: rgba(0, 0, 0, 0.6);
+  }
+  html[data-theme="light"] {
+    --bg1: #eef2f8;
+    --bg2: #dfe6f0;
+    --panel: #ffffff;
+    --panel2: #e8edf5;
+    --border: #d0d7e2;
+    --text: #1e2430;
+    --muted: #5a6478;
+    --accent: #3b6fd4;
+    --accent-hover: #2f5cb8;
+    --x-color: #1f6fd0;
+    --o-color: #d0453a;
+    --win-bg: #b7e0a8;
+    --cell-bg: #ffffff;
+    --cell-hover: #eef3fb;
+    --toast-win-bg: #3f8a4a;
+    --toast-lose-bg: #b04a3a;
+    --toast-draw-bg: #7a7a9a;
+    --overlay: rgba(0, 0, 0, 0.35);
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    color: var(--text);
+    padding: 16px;
+    transition: background 0.3s, color 0.3s;
+  }
+  h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: 1px; }
+
+  /* ---------- Главное меню ---------- */
+  #startScreen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 26px 28px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 16px 50px rgba(0,0,0,0.45);
+    min-width: 300px;
+    max-width: 620px;
+    width: 100%;
+  }
+  #startScreen h2 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 700;
+  }
+  #startScreen .hint {
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 420px;
+  }
+  #menuSettings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 20px;
+    width: 100%;
+  }
+  #menuButtons {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #startNewGameBtn {
+    padding: 14px 34px;
+    font-size: 18px;
+    font-weight: 600;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  #startNewGameBtn:hover { background: var(--accent-hover); }
+  #startNewGameBtn:active { transform: scale(0.97); }
+  #openStatsBtn {
+    padding: 14px 28px;
+    font-size: 16px;
+    font-weight: 600;
+    border: none;
+    border-radius: 10px;
+    background: #6a5a8a;
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  #openStatsBtn:hover { background: #5a4a7a; }
+  #openStatsBtn:active { transform: scale(0.97); }
+
+  #gameArea { display: none; }
+  #gameArea.active { display: flex; flex-direction: column; align-items: center; }
+
+  #matchup {
+    margin-bottom: 6px;
+    font-size: 17px;
+    font-weight: 600;
+    text-align: center;
+    min-height: 24px;
+    letter-spacing: 0.3px;
+  }
+  #matchup .side-x { color: var(--x-color); }
+  #matchup .side-o { color: var(--o-color); }
+  #matchup .vs { color: var(--muted); margin: 0 8px; font-weight: 400; }
+
+  #status {
+    margin-bottom: 14px;
+    font-size: 16px;
+    min-height: 24px;
+    color: var(--muted);
+    text-align: center;
+  }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(3, min(110px, 28vw));
+    grid-template-rows: repeat(3, min(110px, 28vw));
+    gap: 8px;
+    background: var(--panel2);
+    padding: 8px;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  #board.hidden {
+    opacity: 0;
+    transform: scale(0.92);
+    pointer-events: none;
+  }
+  .cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: min(64px, 16vw);
+    font-weight: 700;
+    background: var(--cell-bg);
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s, transform 0.1s;
+  }
+  #board:not(.hidden) .cell {
+    animation: cellIn 0.3s ease-out backwards;
+  }
+  #board:not(.hidden) .cell:nth-child(1) { animation-delay: 0.00s; }
+  #board:not(.hidden) .cell:nth-child(2) { animation-delay: 0.03s; }
+  #board:not(.hidden) .cell:nth-child(3) { animation-delay: 0.06s; }
+  #board:not(.hidden) .cell:nth-child(4) { animation-delay: 0.09s; }
+  #board:not(.hidden) .cell:nth-child(5) { animation-delay: 0.12s; }
+  #board:not(.hidden) .cell:nth-child(6) { animation-delay: 0.15s; }
+  #board:not(.hidden) .cell:nth-child(7) { animation-delay: 0.18s; }
+  #board:not(.hidden) .cell:nth-child(8) { animation-delay: 0.21s; }
+  #board:not(.hidden) .cell:nth-child(9) { animation-delay: 0.24s; }
+  @keyframes cellIn {
+    0% { opacity: 0; transform: scale(0.7); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  .cell:hover:not(.taken) { background: var(--cell-hover); }
+  .cell:active:not(.taken) { transform: scale(0.96); }
+  .cell.taken { cursor: default; }
+  .cell.x { color: var(--x-color); }
+  .cell.o { color: var(--o-color); }
+  .cell.win { background: var(--win-bg); }
+  .cell.pop { animation: pop 0.22s ease-out; }
+  @keyframes pop {
+    0% { transform: scale(0.4); opacity: 0; }
+    70% { transform: scale(1.12); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+
+  /* ---------- Обратный отсчёт ---------- */
+  #countdownOverlay {
+    position: fixed;
+    inset: 0;
+    background: var(--overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 900;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+    backdrop-filter: blur(2px);
+  }
+  #countdownOverlay.show { opacity: 1; visibility: visible; }
+  #countdownNumber {
+    font-size: 120px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 6px 30px rgba(0,0,0,0.6);
+    animation: countPulse 1s ease-out;
+  }
+  @keyframes countPulse {
+    0% { transform: scale(1.6); opacity: 0; }
+    30% { opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ---------- Модальное окно результата ---------- */
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+    z-index: 1000;
+    backdrop-filter: blur(2px);
+  }
+  #overlay.show { opacity: 1; visibility: visible; }
+  #resultCard {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 26px 32px;
+    min-width: 280px;
+    max-width: 90vw;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.55);
+    transform: scale(0.85);
+    transition: transform 0.25s ease;
+  }
+  #overlay.show #resultCard { transform: scale(1); }
+  #resultTitle {
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  #resultTitle.win { color: var(--toast-win-bg); }
+  #resultTitle.lose { color: var(--toast-lose-bg); }
+  #resultTitle.draw { color: var(--muted); }
+  #resultSubtitle {
+    font-size: 16px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    min-height: 20px;
+  }
+  #resultButtons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  #resultButtons button {
+    padding: 11px 22px;
+    font-size: 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    color: #fff;
+  }
+  #btnNewGame { background: var(--accent); }
+  #btnNewGame:hover { background: var(--accent-hover); }
+  #btnMainMenu { background: #6a5a8a; }
+  #btnMainMenu:hover { background: #5a4a7a; }
+
+  /* ---------- Модальное окно статистики ---------- */
+  #statsOverlay {
+    position: fixed;
+    inset: 0;
+    background: var(--overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+    z-index: 1100;
+    backdrop-filter: blur(3px);
+  }
+  #statsOverlay.show { opacity: 1; visibility: visible; }
+  #statsCard {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px 26px;
+    width: 92vw;
+    max-width: 620px;
+    max-height: 88vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.55);
+    transform: scale(0.85) translateY(10px);
+    transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  #statsOverlay.show #statsCard { transform: scale(1) translateY(0); }
+  #statsHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 10px;
+  }
+  #statsHeader h3 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  #statsCloseBtn {
+    padding: 8px 16px;
+    font-size: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #7a4a4a;
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  #statsCloseBtn:hover { background: #6a3a3a; }
+
+  #statsTabs {
+    display: flex;
+    gap: 6px;
+    background: var(--panel2);
+    padding: 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    width: fit-content;
+  }
+  .stats-tab {
+    padding: 8px 20px;
+    font-size: 15px;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    transition: background 0.15s, color 0.15s;
+  }
+  .stats-tab.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  #statsBody { animation: statsFadeIn 0.3s ease; }
+  @keyframes statsFadeIn {
+    0% { opacity: 0; transform: translateY(6px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  .stats-scoreboard {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 14px;
+  }
+  .stats-scoreboard .score-card {
+    background: var(--panel2);
+    border-radius: 10px;
+    padding: 10px 18px;
+    text-align: center;
+    min-width: 96px;
+    border: 1px solid var(--border);
+  }
+  .stats-scoreboard .score-card .label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .stats-scoreboard .score-card .value {
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .stats-scoreboard .score-card.x .value { color: var(--x-color); }
+  .stats-scoreboard .score-card.o .value { color: var(--o-color); }
+  .stats-scoreboard .score-card.draw .value { color: var(--muted); }
+
+  .stats-difficulty {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+  .stats-difficulty .stat-box {
+    background: var(--panel2);
+    border-radius: 10px;
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    font-size: 14px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .stats-difficulty .stat-box strong { color: var(--text); }
+
+  .stats-history {
+    max-height: 240px;
+    overflow-y: auto;
+    background: var(--panel2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .stats-history table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .stats-history th, .stats-history td {
+    padding: 8px 10px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .stats-history th {
+    position: sticky;
+    top: 0;
+    background: var(--panel);
+    color: var(--x-color);
+    font-weight: 600;
+  }
+  .stats-history tr:last-child td { border-bottom: none; }
+  .stats-empty {
+    padding: 18px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .controls {
+    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+  }
+  button, select {
+    padding: 10px 18px;
+    font-size: 15px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  button:hover { background: var(--accent-hover); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  select {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  label {
+    font-size: 15px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  input[type="text"] {
+    padding: 9px 12px;
+    font-size: 15px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel2);
+    color: var(--text);
+    outline: none;
+    width: 130px;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+  input[type="text"]::placeholder { color: var(--muted); opacity: 0.7; }
+
+  .checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .checkbox-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  #tabs {
+    margin-top: 18px;
+    display: flex;
+    gap: 6px;
+    background: var(--panel);
+    padding: 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .tab {
+    padding: 8px 20px;
+    font-size: 15px;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: #fff;
+  }
+  #scoreboard {
+    margin-top: 14px;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .score-card {
+    background: var(--panel);
+    border-radius: 10px;
+    padding: 10px 18px;
+    text-align: center;
+    min-width: 96px;
+    border: 1px solid var(--border);
+  }
+  .score-card .label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .score-card .value {
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .score-card.x .value { color: var(--x-color); }
+  .score-card.o .value { color: var(--o-color); }
+  .score-card.draw .value { color: var(--muted); }
+  #difficultyStats {
+    margin-top: 14px;
+    display: none;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #difficultyStats.visible { display: flex; }
+  .stat-box {
+    background: var(--panel);
+    border-radius: 10px;
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    font-size: 14px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .stat-box strong { color: var(--text); }
+  #historyWrap {
+    margin-top: 16px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 220px;
+    overflow-y: auto;
+    background: var(--panel);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th, td {
+    padding: 8px 10px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    position: sticky;
+    top: 0;
+    background: var(--panel2);
+    color: var(--x-color);
+    font-weight: 600;
+  }
+  tr:last-child td { border-bottom: none; }
+  .res-x { color: var(--x-color); font-weight: 600; }
+  .res-o { color: var(--o-color); font-weight: 600; }
+  .res-draw { color: var(--muted); font-weight: 600; }
+  .empty-history {
+    padding: 18px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  @media (max-width: 480px) {
+    h1 { font-size: 22px; }
+    .controls { gap: 8px; }
+    button, select { padding: 8px 14px; font-size: 14px; }
+    input[type="text"] { width: 110px; padding: 8px 10px; font-size: 14px; }
+    .tab { padding: 7px 14px; font-size: 14px; }
+    #resultTitle { font-size: 22px; }
+    #resultCard { padding: 20px 22px; }
+    #countdownNumber { font-size: 90px; }
+    #matchup { font-size: 15px; }
+    #startScreen h2 { font-size: 20px; }
+    #startNewGameBtn { padding: 12px 26px; font-size: 16px; }
+    #openStatsBtn { padding: 12px 20px; font-size: 14px; }
+    #menuSettings { gap: 8px 12px; }
+    #statsCard { padding: 16px 14px; }
+    #statsHeader h3 { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+  <h1>Крестики-нолики</h1>
+
+  <!-- Главное меню с настройками -->
+  <div id="startScreen">
+    <h2>Главное меню</h2>
+    <p class="hint">Настройте параметры партии и нажмите «Новая игра».</p>
+
+    <div id="menuSettings">
+      <label>
+        Режим:
+        <select id="mode">
+          <option value="pvp">Игрок vs Игрок</option>
+          <option value="pvc" selected>Игрок vs Бот</option>
+        </select>
+      </label>
+      <label id="sideLabel">
+        Играю за:
+        <select id="playerSide">
+          <option value="X" selected>Крестики (X)</option>
+          <option value="O">Нолики (O)</option>
+        </select>
+      </label>
+      <label id="pvpSideLabel" style="display:none;">
+        Игрок 1:
+        <select id="pvpSide1">
+          <option value="X" selected>X</option>
+          <option value="O">O</option>
+        </select>
+      </label>
+      <label id="pvpSide2Label" style="display:none;">
+        Игрок 2:
+        <select id="pvpSide2" disabled>
+          <option value="O" selected>O</option>
+        </select>
+      </label>
+      <label id="pvpName1Label" style="display:none;">
+        Имя 1:
+        <input type="text" id="pvpName1" placeholder="Игрок 1" maxlength="16">
+      </label>
+      <label id="pvpName2Label" style="display:none;">
+        Имя 2:
+        <input type="text" id="pvpName2" placeholder="Игрок 2" maxlength="16">
+      </label>
+      <label id="difficultyLabel">
+        Сложность:
+        <select id="difficulty">
+          <option value="easy">Лёгкий</option>
+          <option value="hard" selected>Сложный (минимакс)</option>
+        </select>
+      </label>
+      <label>
+        Первый ход:
+        <select id="firstMove">
+          <option value="player" selected>Игрок (X)</option>
+          <option value="bot">Бот (O)</option>
+          <option value="random">Случайно</option>
+        </select>
+      </label>
+      <label class="checkbox-label">
+        <input type="checkbox" id="skipCountdown">
+        Пропускать отсчёт
+      </label>
+      <button id="themeBtn" style="background:#55557a;">🌙 Тема</button>
+    </div>
+
+    <div id="menuButtons">
+      <button id="startNewGameBtn">Новая игра</button>
+      <button id="openStatsBtn">Статистика</button>
+    </div>
+  </div>
+
+  <!-- Игровая область -->
+  <div id="gameArea">
+    <div id="matchup"></div>
+    <div id="status">Ход крестиков (X)</div>
+    <div id="board"></div>
+
+    <div class="controls">
+      <button id="reset">Новая игра</button>
+      <button id="backToMenuBtn" style="background:#6a5a8a;">Главное меню</button>
+      <button id="openStatsGameBtn" style="background:#4a6a8a;">Статистика</button>
+      <button id="clearHistory" style="background:#a04a4a;">Очистить раздел</button>
+      <button id="exportBtn" style="background:#4a7a5a;">Экспорт</button>
+      <button id="importBtn" style="background:#7a6a4a;">Импорт</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none;">
+    </div>
+
+    <div id="tabs">
+      <button class="tab active" data-tab="pvc">PvC</button>
+      <button class="tab" data-tab="pvp">PvP</button>
+    </div>
+
+    <div id="scoreboard">
+      <div class="score-card x">
+        <div class="label" id="labelX">Победы крестиков</div>
+        <div class="value" id="scoreX">0</div>
+      </div>
+      <div class="score-card o">
+        <div class="label" id="labelO">Победы ноликов</div>
+        <div class="value" id="scoreO">0</div>
+      </div>
+      <div class="score-card draw">
+        <div class="label">Ничьи</div>
+        <div class="value" id="scoreDraw">0</div>
+      </div>
+    </div>
+
+    <div id="difficultyStats">
+      <div class="stat-box">Лёгкий бот: <strong id="easyWins">0</strong> побед / <strong id="easyGames">0</strong> партий</div>
+      <div class="stat-box">Сложный бот: <strong id="hardWins">0</strong> побед / <strong id="hardGames">0</strong> партий</div>
+    </div>
+
+    <div id="historyWrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Сложность</th>
+            <th>Результат</th>
+            <th>Счёт X:O:Ничьи</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="4" class="empty-history">Партий пока нет</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Обратный отсчёт -->
+  <div id="countdownOverlay">
+    <div id="countdownNumber">3</div>
+  </div>
+
+  <!-- Модальное окно результата -->
+  <div id="overlay">
+    <div id="resultCard">
+      <div id="resultTitle"></div>
+      <div id="resultSubtitle"></div>
+      <div id="resultButtons">
+        <button id="btnNewGame">Новая игра</button>
+        <button id="btnMainMenu">Главное меню</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно статистики -->
+  <div id="statsOverlay">
+    <div id="statsCard">
+      <div id="statsHeader">
+        <h3>Статистика</h3>
+        <button id="statsCloseBtn">Закрыть</button>
+      </div>
+      <div id="statsTabs">
+        <button class="stats-tab active" data-stats-tab="pvc">PvC</button>
+        <button class="stats-tab" data-stats-tab="pvp">PvP</button>
+      </div>
+      <div id="statsBody"></div>
+    </div>
+  </div>
+
+<script>
+  const startScreen = document.getElementById('startScreen');
+  const startNewGameBtn = document.getElementById('startNewGameBtn');
+  const openStatsBtn = document.getElementById('openStatsBtn');
+  const gameArea = document.getElementById('gameArea');
+
+  const boardEl = document.getElementById('board');
+  const matchupEl = document.getElementById('matchup');
+  const statusEl = document.getElementById('status');
+  const resetBtn = document.getElementById('reset');
+  const backToMenuBtn = document.getElementById('backToMenuBtn');
+  const openStatsGameBtn = document.getElementById('openStatsGameBtn');
+  const modeEl = document.getElementById('mode');
+  const difficultyEl = document.getElementById('difficulty');
+  const difficultyLabel = document.getElementById('difficultyLabel');
+  const firstMoveEl = document.getElementById('firstMove');
+  const skipCountdownEl = document.getElementById('skipCountdown');
+  const clearHistoryBtn = document.getElementById('clearHistory');
+  const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const importFile = document.getElementById('importFile');
+  const themeBtn = document.getElementById('themeBtn');
+  const scoreXEl = document.getElementById('scoreX');
+  const scoreOEl = document.getElementById('scoreO');
+  const scoreDrawEl = document.getElementById('scoreDraw');
+  const labelXEl = document.getElementById('labelX');
+  const labelOEl = document.getElementById('labelO');
+  const historyBody = document.getElementById('historyBody');
+  const tabsEl = document.getElementById('tabs');
+  const difficultyStatsEl = document.getElementById('difficultyStats');
+  const easyWinsEl = document.getElementById('easyWins');
+  const easyGamesEl = document.getElementById('easyGames');
+  const hardWinsEl = document.getElementById('hardWins');
+  const hardGamesEl = document.getElementById('hardGames');
+  const sideLabel = document.getElementById('sideLabel');
+  const playerSideEl = document.getElementById('playerSide');
+  const pvpSideLabel = document.getElementById('pvpSideLabel');
+  const pvpSide1El = document.getElementById('pvpSide1');
+  const pvpSide2Label = document.getElementById('pvpSide2Label');
+  const pvpSide2El = document.getElementById('pvpSide2');
+  const pvpName1Label = document.getElementById('pvpName1Label');
+  const pvpName1El = document.getElementById('pvpName1');
+  const pvpName2Label = document.getElementById('pvpName2Label');
+  const pvpName2El = document.getElementById('pvpName2');
+
+  const overlayEl = document.getElementById('overlay');
+  const resultTitleEl = document.getElementById('resultTitle');
+  const resultSubtitleEl = document.getElementById('resultSubtitle');
+  const btnNewGame = document.getElementById('btnNewGame');
+  const btnMainMenu = document.getElementById('btnMainMenu');
+
+  const countdownOverlay = document.getElementById('countdownOverlay');
+  const countdownNumber = document.getElementById('countdownNumber');
+
+  const statsOverlay = document.getElementById('statsOverlay');
+  const statsBody = document.getElementById('statsBody');
+  const statsTabs = document.getElementById('statsTabs');
+  const statsCloseBtn = document.getElementById('statsCloseBtn');
+
+  const STORAGE_KEY = 'tictactoe_state_v2';
+  const SETTINGS_KEY = 'tictactoe_settings_v2';
+  const HISTORY_LIMIT = 50;
+
+  let board, current, gameOver, botThinking;
+  let activeTab = 'pvc';
+  let countdownTimer = null;
+  let countdownActive = false;
+  let statsActiveTab = 'pvc';
+
+  let playerSymbol = 'X';
+  let botSymbol = 'O';
+  let player1Symbol = 'X';
+  let player2Symbol = 'O';
+
+  let state = {
+    pvp: { score: { x: 0, o: 0, draw: 0 }, history: [], gameNumber: 0 },
+    pvc: {
+      score: { x: 0, o: 0, draw: 0 },
+      history: [],
+      gameNumber: 0,
+      byDifficulty: {
+        easy: { botWins: 0, games: 0 },
+        hard: { botWins: 0, games: 0 }
+      }
+    }
+  };
+
+  let settings = {
+    difficulty: 'hard',
+    firstMove: 'player',
+    theme: 'dark',
+    playerSide: 'X',
+    pvpSide1: 'X',
+    pvpName1: '',
+    pvpName2: '',
+    skipCountdown: false
+  };
+
+  const wins = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  // ---------- localStorage ----------
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.pvp && parsed.pvc) state = parsed;
+      }
+    } catch (e) { console.warn('loadState:', e); }
+    try {
+      const rawS = localStorage.getItem(SETTINGS_KEY);
+      if (rawS) {
+        const parsed = JSON.parse(rawS);
+        if (parsed) settings = Object.assign(settings, parsed);
+      }
+    } catch (e) { console.warn('loadSettings:', e); }
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch (e) { console.warn('saveState:', e); }
+  }
+
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+    catch (e) { console.warn('saveSettings:', e); }
+  }
+
+  // ---------- Тема ----------
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', settings.theme);
+    themeBtn.textContent = settings.theme === 'dark' ? '☀️ Тема' : '🌙 Тема';
+  }
+
+  // ---------- Имена ----------
+  function getPlayer1Name() {
+    return (settings.pvpName1 || '').trim() || 'Игрок 1';
+  }
+  function getPlayer2Name() {
+    return (settings.pvpName2 || '').trim() || 'Игрок 2';
+  }
+
+  // ---------- Строка "кто против кого" ----------
+  function updateMatchup() {
+    if (activeTab === 'pvc') {
+      const pName = 'Вы';
+      const bName = 'Бот';
+      let leftName, leftSym, rightName, rightSym;
+      if (playerSymbol === 'X') {
+        leftName = pName; leftSym = 'X';
+        rightName = bName; rightSym = 'O';
+      } else {
+        leftName = bName; leftSym = 'X';
+        rightName = pName; rightSym = 'O';
+      }
+      matchupEl.innerHTML =
+        `<span class="side-x">${escapeHtml(leftName)} (${leftSym})</span>` +
+        `<span class="vs">vs</span>` +
+        `<span class="side-o">${escapeHtml(rightName)} (${rightSym})</span>`;
+    } else {
+      const n1 = getPlayer1Name();
+      const n2 = getPlayer2Name();
+      let leftName, leftSym, rightName, rightSym;
+      if (player1Symbol === 'X') {
+        leftName = n1; leftSym = player1Symbol;
+        rightName = n2; rightSym = player2Symbol;
+      } else {
+        leftName = n2; leftSym = player2Symbol;
+        rightName = n1; rightSym = player1Symbol;
+      }
+      matchupEl.innerHTML =
+        `<span class="side-x">${escapeHtml(leftName)} (${leftSym})</span>` +
+        `<span class="vs">vs</span>` +
+        `<span class="side-o">${escapeHtml(rightName)} (${rightSym})</span>`;
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  // ---------- Модальное окно результата ----------
+  function showResultModal(title, subtitle, type) {
+    resultTitleEl.textContent = title;
+    resultTitleEl.className = type;
+    resultSubtitleEl.textContent = subtitle || '';
+    overlayEl.classList.add('show');
+  }
+  function hideResultModal() {
+    overlayEl.classList.remove('show');
+  }
+
+  btnNewGame.addEventListener('click', () => {
+    hideResultModal();
+    startNewGame();
+  });
+
+  btnMainMenu.addEventListener('click', () => {
+    hideResultModal();
+    returnToMainMenu();
+  });
+
+  backToMenuBtn.addEventListener('click', () => {
+    returnToMainMenu();
+  });
+
+  // ---------- Модальное окно статистики ----------
+  function openStats() {
+    statsActiveTab = activeTab;
+    renderStatsTabs();
+    renderStatsBody();
+    statsOverlay.classList.add('show');
+  }
+
+  function closeStats() {
+    statsOverlay.classList.remove('show');
+  }
+
+  function renderStatsTabs() {
+    statsTabs.querySelectorAll('.stats-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.statsTab === statsActiveTab);
+    });
+  }
+
+  function renderStatsBody() {
+    const section = state[statsActiveTab];
+
+    const isPvc = statsActiveTab === 'pvc';
+    const labelX = isPvc ? 'Победы крестиков' : 'Победы X';
+    const labelO = isPvc ? 'Победы ноликов' : 'Победы O';
+
+    let html = '';
+
+    // Счёт
+    html += `
+      <div class="stats-scoreboard">
+        <div class="score-card x">
+          <div class="label">${labelX}</div>
+          <div class="value">${section.score.x}</div>
+        </div>
+        <div class="score-card o">
+          <div class="label">${labelO}</div>
+          <div class="value">${section.score.o}</div>
+        </div>
+        <div class="score-card draw">
+          <div class="label">Ничьи</div>
+          <div class="value">${section.score.draw}</div>
+        </div>
+      </div>
+    `;
+
+    // Статистика по сложности (только PvC)
+    if (isPvc) {
+      const e = section.byDifficulty.easy;
+      const h = section.byDifficulty.hard;
+      html += `
+        <div class="stats-difficulty">
+          <div class="stat-box">Лёгкий бот: <strong>${e.botWins}</strong> побед / <strong>${e.games}</strong> партий</div>
+          <div class="stat-box">Сложный бот: <strong>${h.botWins}</strong> побед / <strong>${h.games}</strong> партий</div>
+        </div>
+      `;
+    }
+
+    // История
+    if (section.history.length === 0) {
+      html += `<div class="stats-history"><div class="stats-empty">Партий пока нет</div></div>`;
+    } else {
+      html += `<div class="stats-history"><table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Сложность</th>
+            <th>Результат</th>
+            <th>Счёт X:O:Ничьи</th>
+          </tr>
+        </thead>
+        <tbody>
+      `;
+      section.history.forEach(item => {
+        const resClass = item.result === 'X' ? 'res-x'
+          : item.result === 'O' ? 'res-o' : 'res-draw';
+        const resText = item.resultText || (item.result === 'X' ? 'Победа X'
+          : item.result === 'O' ? 'Победа O' : 'Ничья');
+        html += `
+          <tr>
+            <td>${item.number}</td>
+            <td>${item.difficulty}</td>
+            <td class="${resClass}">${resText}</td>
+            <td>${item.score}</td>
+          </tr>
+        `;
+      });
+      html += `</tbody></table></div>`;
+    }
+
+    statsBody.innerHTML = html;
+
+    // Перезапускаем анимацию появления содержимого
+    statsBody.style.animation = 'none';
+    void statsBody.offsetWidth;
+    statsBody.style.animation = 'statsFadeIn 0.3s ease';
+  }
+
+  statsCloseBtn.addEventListener('click', closeStats);
+
+  statsOverlay.addEventListener('click', (e) => {
+    if (e.target === statsOverlay) closeStats();
+  });
+
+  statsTabs.addEventListener('click', (e) => {
+    const tab = e.target.closest('.stats-tab');
+    if (!tab) return;
+    statsActiveTab = tab.dataset.statsTab;
+    renderStatsTabs();
+    renderStatsBody();
+  });
+
+  openStatsBtn.addEventListener('click', openStats);
+  openStatsGameBtn.addEventListener('click', openStats);
+
+  // ---------- Главное меню / стартовый экран ----------
+  function showStartScreen() {
+    gameArea.classList.remove('active');
+    startScreen.style.display = 'flex';
+  }
+
+  function hideStartScreen() {
+    startScreen.style.display = 'none';
+    gameArea.classList.add('active');
+  }
+
+  function returnToMainMenu() {
+    if (countdownTimer) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
+    countdownActive = false;
+    countdownOverlay.classList.remove('show');
+    boardEl.classList.add('hidden');
+
+    board = Array(9).fill('');
+    gameOver = false;
+    botThinking = false;
+    current = null;
+    render();
+    showStartScreen();
+  }
+
+  // ---------- Запуск новой игры ----------
+  function startNewGame() {
+    if (countdownActive) return;
+
+    hideStartScreen();
+    syncRoles();
+
+    if (settings.skipCountdown) {
+      boardEl.classList.add('hidden');
+      board = Array(9).fill('');
+      gameOver = false;
+      botThinking = false;
+      current = null;
+      render();
+      updateMatchup();
+      statusEl.textContent = 'Приготовьтесь...';
+      requestAnimationFrame(() => {
+        beginRound();
+      });
+    } else {
+      startCountdown();
+    }
+  }
+
+  function startCountdown() {
+    if (countdownActive) return;
+    countdownActive = true;
+
+    boardEl.classList.add('hidden');
+    board = Array(9).fill('');
+    gameOver = false;
+    botThinking = false;
+    current = null;
+    render();
+    updateMatchup();
+    statusEl.textContent = 'Приготовьтесь...';
+
+    let n = 3;
+    countdownNumber.textContent = n;
+    countdownNumber.style.animation = 'none';
+    void countdownNumber.offsetWidth;
+    countdownNumber.style.animation = 'countPulse 1s ease-out';
+    countdownOverlay.classList.add('show');
+
+    countdownTimer = setInterval(() => {
+      n--;
+      if (n > 0) {
+        countdownNumber.textContent = n;
+        countdownNumber.style.animation = 'none';
+        void countdownNumber.offsetWidth;
+        countdownNumber.style.animation = 'countPulse 1s ease-out';
+      } else {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        countdownOverlay.classList.remove('show');
+        countdownActive = false;
+        beginRound();
+      }
+    }, 1000);
+  }
+
+  // ---------- Игровая логика ----------
+  function beginRound() {
+    syncRoles();
+    updateMatchup();
+
+    gameOver = false;
+    botThinking = false;
+
+    let first = settings.firstMove;
+    if (first === 'random') first = Math.random() < 0.5 ? 'player' : 'bot';
+
+    if (activeTab === 'pvc') {
+      current = first === 'player' ? playerSymbol : botSymbol;
+    } else {
+      current = first === 'player' ? player1Symbol : player2Symbol;
+    }
+
+    boardEl.classList.remove('hidden');
+    render();
+    updateStatus();
+
+    if (activeTab === 'pvc' && current === botSymbol) {
+      botTurn();
+    }
+  }
+
+  function updateStatus() {
+    if (gameOver || countdownActive) return;
+    if (activeTab === 'pvc') {
+      if (current === playerSymbol) {
+        statusEl.textContent = `Ваш ход (${playerSymbol})`;
+      } else {
+        statusEl.textContent = 'Бот думает...';
+      }
+    } else {
+      const who = current === player1Symbol ? getPlayer1Name() : getPlayer2Name();
+      statusEl.textContent = `Ход: ${who} (${current})`;
+    }
+  }
+
+  function render() {
+    boardEl.innerHTML = '';
+    board.forEach((val, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      if (val) {
+        cell.classList.add('taken', val.toLowerCase(), 'pop');
+        cell.textContent = val;
+      }
+      cell.addEventListener('click', () => humanMove(i));
+      boardEl.appendChild(cell);
+    });
+  }
+
+  function humanMove(i) {
+    if (countdownActive || gameOver || botThinking || board[i]) return;
+    if (activeTab === 'pvc' && current !== playerSymbol) return;
+
+    makeMove(i, current);
+    if (gameOver) return;
+
+    if (activeTab === 'pvc') {
+      botTurn();
+    } else {
+      switchTurn();
+    }
+  }
+
+  function makeMove(i, player) {
+    board[i] = player;
+    render();
+
+    const winLine = checkWin(player);
+    if (winLine) {
+      gameOver = true;
+      const name = player === 'X' ? 'Крестики' : 'Нолики';
+      statusEl.textContent = name + ' победили!';
+      winLine.forEach(idx => boardEl.children[idx].classList.add('win'));
+
+      if (activeTab === 'pvc') {
+        if (player === playerSymbol) {
+          showResultModal('Победа!', '', 'win');
+        } else {
+          showResultModal('Поражение...', '', 'lose');
+        }
+      } else {
+        const winnerName = player === player1Symbol ? getPlayer1Name() : getPlayer2Name();
+        const loserName = player === player1Symbol ? getPlayer2Name() : getPlayer1Name();
+        showResultModal(
+          `Победил ${winnerName} (${player})`,
+          `Проиграл ${loserName}`,
+          'win'
+        );
+      }
+
+      recordResult(player === 'X' ? 'X' : 'O', player);
+      return;
+    }
+
+    if (board.every(c => c)) {
+      gameOver = true;
+      statusEl.textContent = 'Ничья!';
+      showResultModal('Ничья', '', 'draw');
+      recordResult('draw', null);
+    }
+  }
+
+  function switchTurn() {
+    if (activeTab === 'pvc') {
+      current = current === playerSymbol ? botSymbol : playerSymbol;
+    } else {
+      current = current === player1Symbol ? player2Symbol : player1Symbol;
+    }
+    updateStatus();
+  }
+
+  function botTurn() {
+    if (countdownActive || gameOver) return;
+    botThinking = true;
+    current = botSymbol;
+    updateStatus();
+
+    setTimeout(() => {
+      if (countdownActive || gameOver) { botThinking = false; return; }
+      const move = chooseBotMove();
+      botThinking = false;
+      makeMove(move, botSymbol);
+      if (!gameOver) {
+        current = playerSymbol;
+        updateStatus();
+      }
+    }, 350);
+  }
+
+  function chooseBotMove() {
+    const empty = board.map((v, i) => v ? null : i).filter(v => v !== null);
+    if (empty.length === 0) return -1;
+
+    for (const i of empty) {
+      board[i] = botSymbol;
+      const win = checkWin(botSymbol);
+      board[i] = '';
+      if (win) return i;
+    }
+    for (const i of empty) {
+      board[i] = playerSymbol;
+      const win = checkWin(playerSymbol);
+      board[i] = '';
+      if (win) return i;
+    }
+
+    if (difficultyEl.value === 'easy') {
+      return empty[Math.floor(Math.random() * empty.length)];
+    }
+    return minimax(board, botSymbol).index;
+  }
+
+  function minimax(newBoard, player) {
+    const available = newBoard.map((v, i) => v ? null : i).filter(v => v !== null);
+    if (checkWin(playerSymbol)) return { score: -10 };
+    if (checkWin(botSymbol)) return { score: 10 };
+    if (available.length === 0) return { score: 0 };
+
+    const moves = [];
+    for (const i of available) {
+      newBoard[i] = player;
+      const result = minimax(newBoard, player === botSymbol ? playerSymbol : botSymbol);
+      moves.push({ index: i, score: result.score });
+      newBoard[i] = '';
+    }
+    if (player === botSymbol) return moves.reduce((best, m) => m.score > best.score ? m : best);
+    return moves.reduce((best, m) => m.score < best.score ? m : best);
+  }
+
+  function checkWin(player) {
+    for (const line of wins) {
+      if (line.every(i => board[i] === player)) return line;
+    }
+    return null;
+  }
+
+  // ---------- Учёт ----------
+  function recordResult(result, winnerSymbol) {
+    const section = state[activeTab];
+    section.gameNumber++;
+
+    if (result === 'X') section.score.x++;
+    else if (result === 'O') section.score.o++;
+    else section.score.draw++;
+
+    let difficultyLabel = '—';
+    let resultText;
+
+    if (activeTab === 'pvc') {
+      const diff = difficultyEl.value;
+      difficultyLabel = diff === 'easy' ? 'Лёгкий' : 'Сложный';
+      const stats = section.byDifficulty[diff];
+      stats.games++;
+      if (result === botSymbol) stats.botWins++;
+      resultText = result === 'X' ? 'Победа X'
+        : result === 'O' ? 'Победа O' : 'Ничья';
+    } else {
+      if (result === 'draw') {
+        resultText = 'Ничья';
+      } else {
+        const winnerName = winnerSymbol === player1Symbol ? getPlayer1Name() : getPlayer2Name();
+        resultText = `Победил ${winnerName} (${result})`;
+      }
+    }
+
+    section.history.unshift({
+      number: section.gameNumber,
+      difficulty: difficultyLabel,
+      result: result,
+      resultText: resultText,
+      score: `${section.score.x}:${section.score.o}:${section.score.draw}`
+    });
+
+    if (section.history.length > HISTORY_LIMIT) {
+      section.history = section.history.slice(0, HISTORY_LIMIT);
+    }
+
+    saveState();
+    updateUI();
+  }
+
+  // ---------- UI ----------
+  function updateUI() {
+    const section = state[activeTab];
+
+    scoreXEl.textContent = section.score.x;
+    scoreOEl.textContent = section.score.o;
+    scoreDrawEl.textContent = section.score.draw;
+
+    if (activeTab === 'pvc') {
+      labelXEl.textContent = 'Победы крестиков';
+      labelOEl.textContent = 'Победы ноликов';
+      difficultyStatsEl.classList.add('visible');
+      easyWinsEl.textContent = section.byDifficulty.easy.botWins;
+      easyGamesEl.textContent = section.byDifficulty.easy.games;
+      hardWinsEl.textContent = section.byDifficulty.hard.botWins;
+      hardGamesEl.textContent = section.byDifficulty.hard.games;
+    } else {
+      labelXEl.textContent = 'Победы X';
+      labelOEl.textContent = 'Победы O';
+      difficultyStatsEl.classList.remove('visible');
+    }
+
+    renderHistory();
+    renderTabs();
+  }
+
+  function renderTabs() {
+    tabsEl.querySelectorAll('.tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.tab === activeTab);
+    });
+  }
+
+  function renderHistory() {
+    const section = state[activeTab];
+    if (section.history.length === 0) {
+      historyBody.innerHTML = '<tr><td colspan="4" class="empty-history">Партий пока нет</td></tr>';
+      return;
+    }
+    historyBody.innerHTML = '';
+    section.history.forEach(item => {
+      const tr = document.createElement('tr');
+      const resClass = item.result === 'X' ? 'res-x'
+        : item.result === 'O' ? 'res-o' : 'res-draw';
+      const resText = item.resultText || (item.result === 'X' ? 'Победа X'
+        : item.result === 'O' ? 'Победа O' : 'Ничья');
+      tr.innerHTML = `
+        <td>${item.number}</td>
+        <td>${item.difficulty}</td>
+        <td class="${resClass}">${resText}</td>
+        <td>${item.score}</td>
+      `;
+      historyBody.appendChild(tr);
+    });
+  }
+
+  // ---------- Роли ----------
+  function syncRoles() {
+    if (activeTab === 'pvc') {
+      playerSymbol = settings.playerSide;
+      botSymbol = playerSymbol === 'X' ? 'O' : 'X';
+      player1Symbol = playerSymbol;
+      player2Symbol = botSymbol;
+    } else {
+      player1Symbol = settings.pvpSide1;
+      player2Symbol = player1Symbol === 'X' ? 'O' : 'X';
+      playerSymbol = player1Symbol;
+      botSymbol = player2Symbol;
+    }
+  }
+
+  function updateSideControlsVisibility() {
+    const isPvc = activeTab === 'pvc';
+    sideLabel.style.display = isPvc ? 'flex' : 'none';
+    pvpSideLabel.style.display = isPvc ? 'none' : 'flex';
+    pvpSide2Label.style.display = isPvc ? 'none' : 'flex';
+    pvpName1Label.style.display = isPvc ? 'none' : 'flex';
+    pvpName2Label.style.display = isPvc ? 'none' : 'flex';
+    difficultyLabel.style.display = isPvc ? 'flex' : 'none';
+    pvpSide2El.value = settings.pvpSide1 === 'X' ? 'O' : 'X';
+  }
+
+  // ---------- Вкладки / настройки ----------
+  function switchTab(tab) {
+    if (activeTab === tab) return;
+    activeTab = tab;
+    modeEl.value = tab;
+    updateSideControlsVisibility();
+    updateUI();
+    updateMatchup();
+    returnToMainMenu();
+  }
+
+  modeEl.addEventListener('change', () => {
+    activeTab = modeEl.value;
+    updateSideControlsVisibility();
+    updateUI();
+    updateMatchup();
+  });
+
+  playerSideEl.addEventListener('change', () => {
+    settings.playerSide = playerSideEl.value;
+    saveSettings();
+    updateMatchup();
+  });
+
+  pvpSide1El.addEventListener('change', () => {
+    settings.pvpSide1 = pvpSide1El.value;
+    saveSettings();
+    updateSideControlsVisibility();
+    updateMatchup();
+  });
+
+  pvpName1El.addEventListener('input', () => {
+    settings.pvpName1 = pvpName1El.value;
+    saveSettings();
+    updateMatchup();
+    if (activeTab === 'pvp' && !gameOver && !countdownActive && gameArea.classList.contains('active')) updateStatus();
+  });
+
+  pvpName2El.addEventListener('input', () => {
+    settings.pvpName2 = pvpName2El.value;
+    saveSettings();
+    updateMatchup();
+    if (activeTab === 'pvp' && !gameOver && !countdownActive && gameArea.classList.contains('active')) updateStatus();
+  });
+
+  difficultyEl.addEventListener('change', () => {
+    settings.difficulty = difficultyEl.value;
+    saveSettings();
+  });
+
+  firstMoveEl.addEventListener('change', () => {
+    settings.firstMove = firstMoveEl.value;
+    saveSettings();
+  });
+
+  skipCountdownEl.addEventListener('change', () => {
+    settings.skipCountdown = skipCountdownEl.checked;
+    saveSettings();
+  });
+
+  themeBtn.addEventListener('click', () => {
+    settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+    saveSettings();
+    applyTheme();
+  });
+
+  // ---------- Экспорт / импорт ----------
+  exportBtn.addEventListener('click', () => {
+    const dataStr = JSON.stringify({ state, settings }, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tictactoe-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  importBtn.addEventListener('click', () => importFile.click());
+
+  importFile.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (parsed.state && parsed.state.pvp && parsed.state.pvc) {
+          state = parsed.state;
+          if (parsed.settings) {
+            settings = Object.assign(settings, parsed.settings);
+            difficultyEl.value = settings.difficulty;
+            firstMoveEl.value = settings.firstMove;
+            playerSideEl.value = settings.playerSide;
+            pvpSide1El.value = settings.pvpSide1;
+            pvpName1El.value = settings.pvpName1;
+            pvpName2El.value = settings.pvpName2;
+            skipCountdownEl.checked = !!settings.skipCountdown;
+            applyTheme();
+            updateSideControlsVisibility();
+          }
+          saveState();
+          saveSettings();
+          updateUI();
+          updateMatchup();
+          returnToMainMenu();
+          alert('Импорт выполнен успешно.');
+        } else {
+          alert('Неверный формат файла.');
+        }
+      } catch (err) {
+        alert('Ошибка чтения файла: ' + err.message);
+      }
+      importFile.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  // ---------- Очистка ----------
+  clearHistoryBtn.addEventListener('click', () => {
+    const sectionName = activeTab === 'pvp' ? 'PvP' : 'PvC';
+    if (!confirm(`Очистить счёт и историю раздела ${sectionName}?`)) return;
+    if (activeTab === 'pvp') {
+      state.pvp = { score: { x: 0, o: 0, draw: 0 }, history: [], gameNumber: 0 };
+    } else {
+      state.pvc = {
+        score: { x: 0, o: 0, draw: 0 }, history: [], gameNumber: 0,
+        byDifficulty: { easy: { botWins: 0, games: 0 }, hard: { botWins: 0, games: 0 } }
+      };
+    }
+    saveState();
+    updateUI();
+  });
+
+  tabsEl.addEventListener('click', (e) => {
+    const tab = e.target.closest('.tab');
+    if (!tab) return;
+    switchTab(tab.dataset.tab);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    startNewGame();
+  });
+
+  startNewGameBtn.addEventListener('click', () => {
+    startNewGame();
+  });
+
+  // ---------- Старт ----------
+  loadState();
+  difficultyEl.value = settings.difficulty;
+  firstMoveEl.value = settings.firstMove;
+  playerSideEl.value = settings.playerSide;
+  pvpSide1El.value = settings.pvpSide1;
+  pvpName1El.value = settings.pvpName1 || '';
+  pvpName2El.value = settings.pvpName2 || '';
+  skipCountdownEl.checked = !!settings.skipCountdown;
+  applyTheme();
+
+  activeTab = 'pvc';
+  modeEl.value = 'pvc';
+  updateSideControlsVisibility();
+
+  board = Array(9).fill('');
+  gameOver = false;
+  botThinking = false;
+  current = null;
+  render();
+  updateMatchup();
+  updateUI();
+  showStartScreen();
+</script>
+</body>
+</html>
